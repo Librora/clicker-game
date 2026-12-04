@@ -3,46 +3,73 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>星のかけら</title>
+  <title>ねこだまり</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="sky" aria-hidden="true"></div>
+  <div class="paws" aria-hidden="true"></div>
 
   <main class="app">
     <header class="hud">
       <div>
-        <p class="eyebrow">クリッカー</p>
-        <h1>星のかけら</h1>
+        <p class="eyebrow">ねこクリッカー</p>
+        <h1>ねこだまり</h1>
       </div>
       <div class="stats">
         <div class="stat">
-          <span class="stat-label">かけら</span>
-          <strong id="points">0</strong>
+          <span class="stat-label">猫</span>
+          <strong id="points">0 匹</strong>
         </div>
         <div class="stat">
-          <span class="stat-label">クリック</span>
+          <span class="stat-label">なでる</span>
           <strong id="click-power">+1</strong>
         </div>
         <div class="stat">
-          <span class="stat-label">自動</span>
+          <span class="stat-label">自然に増える</span>
           <strong id="per-second">0 / 秒</strong>
         </div>
       </div>
     </header>
 
     <section class="stage">
-      <button id="orb" class="orb" type="button" aria-label="星をタップしてかけらを集める">
-        <span class="orb-core"></span>
-        <span class="orb-ring"></span>
+      <div id="room" class="room" aria-hidden="true"></div>
+      <button id="cat" class="cat" type="button" aria-label="猫をなでて仲間を呼ぶ">
+        <svg viewBox="0 0 200 200" class="cat-svg" aria-hidden="true">
+          <path class="ear" d="M38 92 L52 24 L96 66 Z" />
+          <path class="ear" d="M162 92 L148 24 L104 66 Z" />
+          <path class="ear-in" d="M50 80 L58 40 L84 66 Z" />
+          <path class="ear-in" d="M150 80 L142 40 L116 66 Z" />
+          <ellipse class="head" cx="100" cy="112" rx="74" ry="64" />
+          <path class="stripe" d="M100 50 L92 70 L108 70 Z" />
+          <path class="stripe" d="M80 54 L76 70 L88 68 Z" />
+          <path class="stripe" d="M120 54 L124 70 L112 68 Z" />
+          <g class="eyes">
+            <ellipse cx="72" cy="108" rx="9" ry="12" />
+            <ellipse cx="128" cy="108" rx="9" ry="12" />
+          </g>
+          <g class="eyes-closed">
+            <path d="M62 110 Q72 100 82 110" />
+            <path d="M118 110 Q128 100 138 110" />
+          </g>
+          <ellipse class="cheek" cx="56" cy="130" rx="10" ry="6" />
+          <ellipse class="cheek" cx="144" cy="130" rx="10" ry="6" />
+          <path class="nose" d="M94 124 L106 124 L100 131 Z" />
+          <path class="mouth" d="M100 131 Q94 140 86 136 M100 131 Q106 140 114 136" />
+          <g class="whiskers">
+            <path d="M30 120 L64 126" />
+            <path d="M28 136 L64 134" />
+            <path d="M170 120 L136 126" />
+            <path d="M172 136 L136 134" />
+          </g>
+        </svg>
       </button>
-      <p class="hint">星をタップしてかけらを集める</p>
+      <p class="hint">猫をなでると、仲間の猫がやってくる</p>
       <div id="floaters" class="floaters"></div>
     </section>
 
     <aside class="shop">
       <div class="shop-head">
-        <h2>工房</h2>
+        <h2>猫のおうち</h2>
         <button id="reset" class="text-btn" type="button">最初から</button>
       </div>
       <ul id="upgrades" class="upgrades"></ul>
