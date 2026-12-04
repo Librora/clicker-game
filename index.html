@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>星のかけら</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="sky" aria-hidden="true"></div>
+
+  <main class="app">
+    <header class="hud">
+      <div>
+        <p class="eyebrow">クリッカー</p>
+        <h1>星のかけら</h1>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">かけら</span>
+          <strong id="points">0</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">クリック</span>
+          <strong id="click-power">+1</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">自動</span>
+          <strong id="per-second">0 / 秒</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="stage">
+      <button id="orb" class="orb" type="button" aria-label="星をタップしてかけらを集める">
+        <span class="orb-core"></span>
+        <span class="orb-ring"></span>
+      </button>
+      <p class="hint">星をタップしてかけらを集める</p>
+      <div id="floaters" class="floaters"></div>
+    </section>
+
+    <aside class="shop">
+      <div class="shop-head">
+        <h2>工房</h2>
+        <button id="reset" class="text-btn" type="button">最初から</button>
+      </div>
+      <ul id="upgrades" class="upgrades"></ul>
+    </aside>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
