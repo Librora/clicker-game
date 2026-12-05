@@ -283,6 +283,55 @@ h1 {
   color: var(--ink);
 }
 
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(59, 42, 32, 0.06);
+}
+
+.tab {
+  flex: 1;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tab.active {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(59, 42, 32, 0.12);
+}
+
+.upgrades[hidden] {
+  display: none;
+}
+
+.tool-icon {
+  grid-row: 1 / span 3;
+  grid-column: 1;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  font-size: 22px;
+  background: rgba(224, 123, 46, 0.12);
+}
+
+.upgrade.locked .tool-icon {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
 .upgrades {
   list-style: none;
   margin: 0;
