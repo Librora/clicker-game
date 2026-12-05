@@ -295,7 +295,7 @@ h1 {
 
 .upgrade {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto 1fr auto;
   gap: 4px 12px;
   width: 100%;
   padding: 12px 14px;
@@ -317,22 +317,66 @@ h1 {
   border-color: rgba(224, 123, 46, 0.5);
 }
 
+.breed-icon {
+  grid-row: 1 / span 3;
+  grid-column: 1;
+  align-self: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid rgba(59, 42, 32, 0.15);
+  box-shadow: inset -4px -5px 8px rgba(0, 0, 0, 0.12);
+}
+
+.upgrade.locked .breed-icon {
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.6;
+}
+
 .upgrade-name {
+  grid-column: 2;
   font-weight: 650;
+}
+
+.upgrade-level {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--gold);
+}
+
+.upgrade.locked .upgrade-level {
+  color: var(--muted);
+  background: rgba(59, 42, 32, 0.08);
 }
 
 .upgrade-desc,
 .upgrade-owned {
+  grid-column: 2;
   color: var(--muted);
   font-size: 13px;
 }
 
+.upgrade-owned {
+  font-size: 12px;
+}
+
 .upgrade-cost {
   align-self: center;
-  grid-row: 1 / span 2;
-  grid-column: 2;
+  grid-row: 1 / span 3;
+  grid-column: 3;
+  text-align: right;
   color: var(--gold);
   font-variant-numeric: tabular-nums;
+}
+
+.upgrade-action {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .upgrade.affordable .upgrade-cost {
