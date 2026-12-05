@@ -84,10 +84,10 @@
       <ul id="upgrades" class="upgrades"></ul>
       <ul id="tools" class="upgrades" hidden></ul>
       <section id="prestige" class="prestige" hidden>
-        <p class="prestige-lead">猫たちと旅に出て新しい町に引っ越すと、最初からやり直す代わりに<strong>またたび</strong>がもらえます。またたびは旅に出ても消えず、1個につき、なでPの増え方が2%アップします。</p>
+        <p class="prestige-lead">猫たちと旅に出て新しい町に引っ越すと、最初からやり直す代わりに<strong>またたび</strong>がもらえます。これまでにもらったまたたび1個につき、なでPの増え方が2%アップします。またたびは下の永続効果に使えて、使ってもボーナスは下がりません。</p>
         <dl class="prestige-stats">
           <div><dt>持っているまたたび</dt><dd data-field="matatabi">0個</dd></div>
-          <div><dt>今のボーナス</dt><dd data-field="bonus">+0%</dd></div>
+          <div><dt>ボーナス</dt><dd data-field="bonus">+0%</dd></div>
           <div><dt>旅に出た回数</dt><dd data-field="count">0回</dd></div>
           <div><dt>このプレイでたまったなでP</dt><dd data-field="run">0 なでP</dd></div>
         </dl>
@@ -99,6 +99,8 @@
         </div>
         <button id="prestige-open" class="prestige-btn" type="button" disabled>猫たちと旅に出る</button>
         <p class="prestige-message" data-field="message" role="status"></p>
+        <h3 class="perks-title">またたびで買える永続効果</h3>
+        <div id="perks" class="perks"></div>
       </section>
     </aside>
   </main>
@@ -109,7 +111,7 @@
     <div class="dialog-cols">
       <div>
         <h3>なくなるもの</h3>
-        <ul>
+        <ul id="prestige-lost">
           <li>なでP</li>
           <li>猫の仲間とレベル</li>
           <li>お世話道具</li>
@@ -117,10 +119,9 @@
       </div>
       <div>
         <h3>残るもの・もらえるもの</h3>
-        <ul>
+        <ul id="prestige-kept">
           <li>またたび <strong id="prestige-gain">0個</strong> をもらう</li>
           <li>旅のあとのまたたび：<strong id="prestige-after">0個</strong></li>
-          <li>旅に出た回数</li>
         </ul>
       </div>
     </div>
