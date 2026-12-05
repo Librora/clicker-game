@@ -140,6 +140,12 @@ const TOOLS = [
   { id: "tower", name: "キャットタワー", icon: "🏠", note: "高いところから甘えにくる", baseCost: 25000, click: 100 },
 ];
 
+// 転生（猫たちと旅に出る）
+// またたびの数 = floor(√(このプレイでたまったなでPの累計 ÷ PRESTIGE_UNIT))
+// またたび1個につき、なでPの獲得量（なでる・自動の両方）が BONUS_PER_MATATABI 増える
+const PRESTIGE_UNIT = 1e6;
+const BONUS_PER_MATATABI = 0.02;
+
 // 10レベルごとに効果が2倍になる
 const MILESTONE_STEP = 10;
 const COST_GROWTH = 1.15;
@@ -150,7 +156,13 @@ const state = {
   autoPerSec: 0,
   levels: Object.fromEntries(CATS.map((item) => [item.id, 0])),
   tools: Object.fromEntries(TOOLS.map((item) => [item.id, 0])),
+  runEarned: 0, // このプレイ（前回の転生から）でたまったなでPの累計
+  totalEarned: 0, // これまでにたまったなでPの累計（転生しても残る）
+  matatabi: 0,
+  prestigeCount: 0,
 };
+
+let lastPrestigeGain = 0;
 
 let activeTab = "cats";
 
@@ -164,6 +176,13 @@ const cat = document.getElementById("cat");
 const room = document.getElementById("room");
 const floaters = document.getElementById("floaters");
 const resetBtn = document.getElementById("reset");
+const matatabiEl = document.getElementById("matatabi");
+const prestigeEl = document.getElementById("prestige");
+const prestigeDialog = document.getElementById("prestige-dialog");
+const prestigeGainEl = document.getElementById("prestige-gain");
+const prestigeAfterEl = document.getElementById("prestige-after");
+const prestigeConfirmBtn = document.getElementById("prestige-confirm");
+const prestigeCancelBtn = document.getElementById("prestige-cancel");
 
 function costOf(breed) {
   return Math.floor(breed.baseCost * Math.pow(COST_GROWTH, state.levels[breed.id]));
@@ -233,6 +252,30 @@ function trimZeros(text) {
   return text.replace(/\.0+$/, "").replace(/(\.\d*?)0+$/, "$1");
 }
 
+function bonusMultiplier(matatabi = state.matatabi) {
+  return 1 + matatabi * BONUS_PER_MATATABI;
+}
+
+function bonusText(matatabi = state.matatabi) {
+  return `+${trimZeros((matatabi * BONUS_PER_MATATABI * 100).toFixed(1))}%`;
+}
+
+// 今転生したらもらえるまたたびの数
+function prestigeGain() {
+  return Math.floor(Math.sqrt(state.runEarned / PRESTIGE_UNIT));
+}
+
+// 次の1個までに必要な、このプレイでの累計
+function nextMatatabiAt() {
+  return Math.pow(prestigeGain() + 1, 2) * PRESTIGE_UNIT;
+}
+
+function addPoints(amount) {
+  state.points += amount;
+  state.runEarned += amount;
+  state.totalEarned += amount;
+}
+
 function recomputeRates() {
   let click = 1;
   let auto = 0;
@@ -242,8 +285,9 @@ function recomputeRates() {
   for (const tool of TOOLS) {
     click += tool.click * state.tools[tool.id];
   }
-  state.clickPower = click;
-  state.autoPerSec = auto;
+  const bonus = bonusMultiplier();
+  state.clickPower = click * bonus;
+  state.autoPerSec = auto * bonus;
 }
 
 function render() {
@@ -314,8 +358,12 @@ function render() {
     toolsEl.appendChild(button);
   }
 
+  renderMatatabi();
+  renderPrestige();
+
   upgradesEl.hidden = activeTab !== "cats";
   toolsEl.hidden = activeTab !== "tools";
+  prestigeEl.hidden = activeTab !== "prestige";
   for (const tab of tabButtons) {
     const selected = tab.dataset.tab === activeTab;
     tab.classList.toggle("active", selected);
@@ -336,6 +384,58 @@ function secretCard(breed) {
     <span class="upgrade-cost"><span class="upgrade-action">仲間にする</span>${formatNumber(breed.baseCost)} なでP</span>
   `;
   return button;
+}
+
+function renderMatatabi() {
+  matatabiEl.textContent = `${formatNumber(state.matatabi)}個（${bonusText()}）`;
+}
+
+// 「旅立ち」タブの中身。数値だけを書き換えるので、毎フレーム呼んでも軽い
+function renderPrestige() {
+  if (activeTab !== "prestige") return;
+  const gainNow = prestigeGain();
+  const next = nextMatatabiAt();
+  const progress = Math.min(1, state.runEarned / next);
+  prestigeEl.querySelector("[data-field=matatabi]").textContent = `${formatNumber(state.matatabi)}個`;
+  prestigeEl.querySelector("[data-field=bonus]").textContent = bonusText();
+  prestigeEl.querySelector("[data-field=count]").textContent = `${formatNumber(state.prestigeCount)}回`;
+  prestigeEl.querySelector("[data-field=run]").textContent = `${formatNumber(Math.floor(state.runEarned))} なでP`;
+  prestigeEl.querySelector("[data-field=gain]").textContent = `${formatNumber(gainNow)}個`;
+  prestigeEl.querySelector("[data-field=next]").textContent =
+    `あと ${formatNumber(Math.ceil(next - state.runEarned))} なでP で ${formatNumber(gainNow + 1)}個に`;
+  prestigeEl.querySelector(".progress-bar").style.width = `${(progress * 100).toFixed(1)}%`;
+  const button = prestigeEl.querySelector("#prestige-open");
+  button.disabled = gainNow < 1;
+  const message = prestigeEl.querySelector("[data-field=message]");
+  message.textContent = lastPrestigeGain > 0
+    ? `新しい町に引っ越しました！ またたびを ${formatNumber(lastPrestigeGain)}個 もらいました`
+    : gainNow < 1
+      ? `このプレイで ${formatNumber(PRESTIGE_UNIT)} なでP ためると、旅に出られます`
+      : "";
+}
+
+function openPrestigeDialog() {
+  const gainNow = prestigeGain();
+  if (gainNow < 1) return;
+  const after = state.matatabi + gainNow;
+  prestigeGainEl.textContent = `${formatNumber(gainNow)}個`;
+  prestigeAfterEl.textContent = `${formatNumber(after)}個（${bonusText(after)}）`;
+  prestigeDialog.showModal();
+}
+
+function prestige() {
+  const gainNow = prestigeGain();
+  if (gainNow < 1) return;
+  state.matatabi += gainNow;
+  state.prestigeCount += 1;
+  state.points = 0;
+  state.runEarned = 0;
+  for (const breed of CATS) state.levels[breed.id] = 0;
+  for (const tool of TOOLS) state.tools[tool.id] = 0;
+  lastPrestigeGain = gainNow;
+  recomputeRates();
+  render();
+  save();
 }
 
 // 部屋に集まっている猫（最大 MAX_ROOM_CATS 匹まで表示）
@@ -369,7 +469,7 @@ function renderRoom() {
 }
 
 function gain(amount, x, y) {
-  state.points += amount;
+  addPoints(amount);
   spawnFloater(amount, x, y);
   render();
   save();
@@ -413,6 +513,10 @@ function save() {
       points: state.points,
       levels: state.levels,
       tools: state.tools,
+      runEarned: state.runEarned,
+      totalEarned: state.totalEarned,
+      matatabi: state.matatabi,
+      prestigeCount: state.prestigeCount,
     })
   );
 }
@@ -435,6 +539,12 @@ function load() {
         if (Number.isInteger(count) && count >= 0) state.tools[tool.id] = count;
       }
     }
+    // 転生の項目がない以前のセーブは、手持ちのなでPを累計の始まりとする
+    const isCount = (value) => typeof value === "number" && value >= 0 && Number.isFinite(value);
+    state.runEarned = isCount(data.runEarned) ? data.runEarned : state.points;
+    state.totalEarned = isCount(data.totalEarned) ? data.totalEarned : state.points;
+    if (Number.isInteger(data.matatabi) && data.matatabi >= 0) state.matatabi = data.matatabi;
+    if (Number.isInteger(data.prestigeCount) && data.prestigeCount >= 0) state.prestigeCount = data.prestigeCount;
   } catch {
     localStorage.removeItem(SAVE_KEY);
   }
@@ -452,13 +562,26 @@ cat.addEventListener("click", (event) => {
 for (const tab of tabButtons) {
   tab.addEventListener("click", () => {
     activeTab = tab.dataset.tab;
+    lastPrestigeGain = 0;
     render();
   });
 }
 
+prestigeEl.querySelector("#prestige-open").addEventListener("click", openPrestigeDialog);
+prestigeCancelBtn.addEventListener("click", () => prestigeDialog.close());
+prestigeConfirmBtn.addEventListener("click", () => {
+  prestigeDialog.close();
+  prestige();
+});
+
 resetBtn.addEventListener("click", () => {
-  if (!confirm("猫たちとお別れして、最初から始めますか？")) return;
+  if (!confirm("またたびも含めてすべて消して、最初から始めますか？")) return;
   state.points = 0;
+  state.runEarned = 0;
+  state.totalEarned = 0;
+  state.matatabi = 0;
+  state.prestigeCount = 0;
+  lastPrestigeGain = 0;
   for (const breed of CATS) state.levels[breed.id] = 0;
   for (const tool of TOOLS) state.tools[tool.id] = 0;
   recomputeRates();
@@ -471,7 +594,7 @@ function tick(now) {
   const delta = Math.min((now - last) / 1000, 0.25);
   last = now;
   if (state.autoPerSec > 0) {
-    state.points += state.autoPerSec * delta;
+    addPoints(state.autoPerSec * delta);
     pointsEl.textContent = `${formatNumber(Math.floor(state.points))} なでP`;
     renderRoom();
     for (const button of document.querySelectorAll(".upgrade")) {
@@ -480,6 +603,7 @@ function tick(now) {
       button.disabled = !affordable;
       button.classList.toggle("affordable", affordable);
     }
+    renderPrestige();
   }
   requestAnimationFrame(tick);
 }

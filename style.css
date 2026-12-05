@@ -310,6 +310,171 @@ h1 {
   box-shadow: 0 1px 4px rgba(59, 42, 32, 0.12);
 }
 
+.prestige {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.prestige[hidden],
+.upgrades[hidden] {
+  display: none;
+}
+
+.prestige-lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.prestige-lead strong {
+  color: var(--ink);
+}
+
+.prestige-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.prestige-stats div {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.prestige-stats dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.prestige-stats dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.prestige-gain {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(224, 123, 46, 0.1);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.prestige-gain strong {
+  color: var(--gold);
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.progress {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(59, 42, 32, 0.1);
+  overflow: hidden;
+}
+
+.progress-bar {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold);
+  transition: width 200ms linear;
+}
+
+.prestige-next {
+  font-size: 12px;
+}
+
+.prestige-btn {
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.prestige-btn:disabled {
+  background: rgba(59, 42, 32, 0.15);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.prestige-message {
+  margin: 0;
+  min-height: 1.4em;
+  color: var(--ok);
+  font-size: 13px;
+  text-align: center;
+}
+
+.dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 22px;
+  border: 0;
+  border-radius: 22px;
+  background: #fffaf2;
+  color: var(--ink);
+  box-shadow: 0 20px 50px rgba(59, 42, 32, 0.25);
+}
+
+.dialog::backdrop {
+  background: rgba(59, 42, 32, 0.35);
+}
+
+.dialog h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.dialog p {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.dialog-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.dialog h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+
+.dialog ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.dialog strong {
+  color: var(--gold);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+
 .upgrades[hidden] {
   display: none;
 }
