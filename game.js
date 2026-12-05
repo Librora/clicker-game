@@ -96,7 +96,7 @@ const CATS = [
   },
   {
     id: "americanshorthair",
-    name: "アメリカンショートヘア",
+    name: "アメショ",
     trait: "好奇心いっぱい",
     coat: ["#c9ccd0", "#3d3f44"],
     pattern: "stripes",
@@ -105,7 +105,7 @@ const CATS = [
   },
   {
     id: "scottishfold",
-    name: "スコティッシュフォールド",
+    name: "スコティ",
     trait: "まるい顔で見つめてくる",
     coat: ["#d8c3a5", "#a88c6a"],
     baseCost: 40000000,
