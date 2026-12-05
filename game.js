@@ -51,6 +51,84 @@ const CATS = [
     baseCost: 12000,
     auto: 60,
   },
+  {
+    id: "kijitora",
+    name: "キジトラ",
+    trait: "野性味あふれる",
+    coat: ["#8a6a48", "#3f3024"],
+    pattern: "stripes",
+    baseCost: 40000,
+    auto: 160,
+  },
+  {
+    id: "hachiware",
+    name: "ハチワレ",
+    trait: "八の字模様がチャームポイント",
+    coat: ["#2f2a2e", "#ffffff"],
+    pattern: "hachiware",
+    baseCost: 130000,
+    auto: 450,
+  },
+  {
+    id: "shiro",
+    name: "白猫",
+    trait: "日なたでまぶしく光る",
+    coat: ["#ffffff", "#e6e2dc"],
+    baseCost: 400000,
+    auto: 1200,
+  },
+  {
+    id: "siamese",
+    name: "シャム",
+    trait: "おしゃべり好き",
+    coat: ["#f3e6cf", "#5a4032"],
+    pattern: "point",
+    baseCost: 1200000,
+    auto: 3200,
+  },
+  {
+    id: "russianblue",
+    name: "ロシアンブルー",
+    trait: "控えめなほほえみ",
+    coat: ["#8e9cad", "#5d6b7c"],
+    baseCost: 4000000,
+    auto: 9000,
+  },
+  {
+    id: "americanshorthair",
+    name: "アメショ",
+    trait: "好奇心いっぱい",
+    coat: ["#c9ccd0", "#3d3f44"],
+    pattern: "stripes",
+    baseCost: 13000000,
+    auto: 25000,
+  },
+  {
+    id: "scottishfold",
+    name: "スコティ",
+    trait: "まるい顔で見つめてくる",
+    coat: ["#d8c3a5", "#a88c6a"],
+    baseCost: 40000000,
+    auto: 65000,
+  },
+  {
+    id: "bengal",
+    name: "ベンガル",
+    trait: "ヒョウ柄で元気いっぱい",
+    coat: ["#e2a654", "#4a3020"],
+    pattern: "spots",
+    baseCost: 130000000,
+    auto: 180000,
+  },
+  {
+    id: "ragdoll",
+    name: "ラグドール",
+    trait: "抱っこされるのが好き",
+    coat: ["#f6efe4", "#7a6a60"],
+    pattern: "point",
+    baseCost: 400000000,
+    auto: 480000,
+  },
 ];
 
 // なでる力を上げるお世話道具。何回でも買えて、買うたびに値段が上がる
@@ -107,11 +185,29 @@ function effectText(breed, level) {
   return `+${formatNumber(effectAt(breed, level))} なでP / 秒`;
 }
 
+// カードの丸いアイコンの塗り方。coat の1色目が地の色、2色目が模様の色
 function coatStyle(breed) {
   const [a, b, c] = breed.coat;
-  return c
-    ? `background: conic-gradient(${a} 0 40%, ${b} 40% 70%, ${c} 70% 100%)`
-    : `background: radial-gradient(circle at 35% 30%, ${a} 0 55%, ${b} 100%)`;
+  switch (breed.pattern) {
+    case "stripes":
+      return `background: repeating-linear-gradient(60deg, ${a} 0 6px, ${b} 6px 9px)`;
+    case "hachiware":
+      return `background: conic-gradient(from 150deg at 50% 42%, ${b} 0 60deg, ${a} 60deg 360deg)`;
+    case "point":
+      return `background: radial-gradient(circle at 50% 40%, ${a} 0 38%, ${b} 85%)`;
+    case "spots":
+      return `background: radial-gradient(circle at 30% 30%, ${b} 0 4px, transparent 5px), radial-gradient(circle at 68% 40%, ${b} 0 4px, transparent 5px), radial-gradient(circle at 45% 70%, ${b} 0 4px, transparent 5px), radial-gradient(circle at 75% 75%, ${b} 0 3px, transparent 4px), ${a}`;
+    default:
+      return c
+        ? `background: conic-gradient(${a} 0 40%, ${b} 40% 70%, ${c} 70% 100%)`
+        : `background: radial-gradient(circle at 35% 30%, ${a} 0 55%, ${b} 100%)`;
+  }
+}
+
+// ひとつ前の猫をまだ仲間にしていない猫は「？？？」で隠す
+function isSecret(index) {
+  if (index === 0) return false;
+  return state.levels[CATS[index].id] === 0 && state.levels[CATS[index - 1].id] === 0;
 }
 
 function formatNumber(value) {
@@ -157,7 +253,18 @@ function render() {
   perSecondEl.textContent = `${formatNumber(state.autoPerSec)} / 秒`;
 
   upgradesEl.innerHTML = "";
-  for (const breed of CATS) {
+  let shownSecret = false;
+  let hiddenCount = 0;
+  for (const [index, breed] of CATS.entries()) {
+    if (isSecret(index)) {
+      if (shownSecret) {
+        hiddenCount += 1;
+        continue;
+      }
+      shownSecret = true;
+      upgradesEl.appendChild(secretCard(breed));
+      continue;
+    }
     const level = state.levels[breed.id];
     const cost = costOf(breed);
     const nextMilestone = (Math.floor(level / MILESTONE_STEP) + 1) * MILESTONE_STEP;
@@ -177,6 +284,12 @@ function render() {
     `;
     button.addEventListener("click", () => levelUp(breed));
     upgradesEl.appendChild(button);
+  }
+  if (hiddenCount > 0) {
+    const note = document.createElement("li");
+    note.className = "upgrade-note";
+    note.textContent = `ほかにも ${hiddenCount} 種類の猫が待っているよ`;
+    upgradesEl.appendChild(note);
   }
 
   toolsEl.innerHTML = "";
@@ -208,6 +321,21 @@ function render() {
     tab.classList.toggle("active", selected);
     tab.setAttribute("aria-selected", String(selected));
   }
+}
+
+function secretCard(breed) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "upgrade locked secret";
+  button.disabled = true;
+  button.innerHTML = `
+    <span class="breed-icon secret-icon" aria-hidden="true">？</span>
+    <span class="upgrade-name">？？？<span class="upgrade-level">まだ会えない</span></span>
+    <span class="upgrade-desc">ひとつ前の猫を仲間にすると会える</span>
+    <span class="upgrade-owned">&nbsp;</span>
+    <span class="upgrade-cost"><span class="upgrade-action">仲間にする</span>${formatNumber(breed.baseCost)} なでP</span>
+  `;
+  return button;
 }
 
 // 部屋に集まっている猫（最大 MAX_ROOM_CATS 匹まで表示）
@@ -347,6 +475,7 @@ function tick(now) {
     pointsEl.textContent = `${formatNumber(Math.floor(state.points))} なでP`;
     renderRoom();
     for (const button of document.querySelectorAll(".upgrade")) {
+      if (!button.dataset.cost) continue;
       const affordable = state.points >= Number(button.dataset.cost);
       button.disabled = !affordable;
       button.classList.toggle("affordable", affordable);
