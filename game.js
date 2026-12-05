@@ -634,9 +634,8 @@ function prestige() {
   save();
 }
 
-// 部屋に集まっている猫（最大 MAX_ROOM_CATS 匹まで表示）
-// 仲間にした猫（ルーム猫を除く）の顔を、レベルの合計の数だけ並べる
-const MAX_ROOM_CATS = 40;
+// 部屋に集まっている猫
+// 仲間にした猫（ルーム猫を除く）を、レベルに関係なく種類ごとに1匹ずつ並べる
 let roomSignature = "";
 
 function seeded(n) {
@@ -644,28 +643,11 @@ function seeded(n) {
   return x - Math.floor(x);
 }
 
-// 部屋に出す猫の並び（猫の id の配列）を決める
-// レベルの合計が上限以内なら、各猫をレベルと同じ数だけ出す
-// 上限を超えたら、どの猫も最低1匹は出し、残りの枠をレベルの比率で割り振る
+// 部屋に出す猫（猫の id の配列）。仲間にした猫を種類ごとに1匹ずつ
 function roomCatSlots() {
-  const joined = listedCats().filter((breed) => state.levels[breed.id] > 0);
-  const totalLevels = joined.reduce((sum, breed) => sum + state.levels[breed.id], 0);
-  if (totalLevels <= MAX_ROOM_CATS) {
-    return joined.flatMap((breed) => Array(state.levels[breed.id]).fill(breed.id));
-  }
-  const count = MAX_ROOM_CATS;
-  const extra = count - joined.length;
-  const shares = joined.map((breed) => {
-    const exact = (extra * state.levels[breed.id]) / totalLevels;
-    return { breed, n: 1 + Math.floor(exact), rest: exact - Math.floor(exact) };
-  });
-  let left = count - shares.reduce((sum, share) => sum + share.n, 0);
-  for (const share of [...shares].sort((a, b) => b.rest - a.rest)) {
-    if (left <= 0) break;
-    share.n += 1;
-    left -= 1;
-  }
-  return shares.flatMap((share) => Array(share.n).fill(share.breed.id));
+  return listedCats()
+    .filter((breed) => state.levels[breed.id] > 0)
+    .map((breed) => breed.id);
 }
 
 // 小さな顔のアイコン（真ん中の猫と同じ毛色・模様を、目と鼻だけで簡単に描く）
@@ -698,27 +680,29 @@ function renderRoom() {
   const signature = slots.join(",");
   if (signature === roomSignature) return;
   roomSignature = signature;
-  while (room.children.length > slots.length) room.lastChild.remove();
-  slots.forEach((id, i) => {
-    let node = room.children[i];
-    if (node && node.dataset.breed === id) return; // 同じ場所の同じ猫はそのまま
-    const fresh = document.createElement("span");
-    fresh.className = "room-cat";
-    fresh.dataset.breed = id;
-    fresh.title = breedById(id).name;
-    fresh.innerHTML = miniFaceSvg(id);
-    const angle = seeded(i + 101) * Math.PI * 2;
-    const radius = 0.62 + seeded(i + 201) * 0.36;
-    fresh.style.left = `${50 + Math.cos(angle) * radius * 46}%`;
-    fresh.style.top = `${48 + Math.sin(angle) * radius * 44}%`;
-    const size = 26 + seeded(i + 301) * 14;
-    fresh.style.width = `${size}px`;
-    fresh.style.height = `${size}px`;
-    fresh.style.animationDelay = `${seeded(i + 401) * -3}s, 0s`;
-    if (seeded(i + 501) > 0.5) fresh.classList.add("flip");
-    if (node) room.replaceChild(fresh, node);
-    else room.appendChild(fresh);
-  });
+  // いなくなった猫を外し、新しく仲間になった猫だけを足す（いる猫は動かさない）
+  for (const node of [...room.children]) {
+    if (!slots.includes(node.dataset.breed)) node.remove();
+  }
+  for (const id of slots) {
+    if (room.querySelector(`[data-breed="${id}"]`)) continue;
+    // 猫の種類ごとに決まった場所。真ん中の猫を囲むように、15種類で一周する
+    const index = CATS.findIndex((breed) => breed.id === id);
+    const node = document.createElement("span");
+    node.className = "room-cat";
+    node.dataset.breed = id;
+    node.title = breedById(id).name;
+    node.innerHTML = miniFaceSvg(id);
+    const angle = -Math.PI / 2 + (index / CATS.length) * Math.PI * 2 + (seeded(index + 101) - 0.5) * 0.12;
+    const radius = 0.94 + seeded(index + 201) * 0.06;
+    node.style.left = `${50 + Math.cos(angle) * radius * 40}%`;
+    node.style.top = `${45 + Math.sin(angle) * radius * 36}%`;
+    // 大きさは 52〜80px（狭い画面では CSS で小さくする）
+    node.style.setProperty("--size", String(Math.round(52 + seeded(index + 301) * 28)));
+    node.style.animationDelay = `${seeded(index + 401) * -3}s, 0s`;
+    if (seeded(index + 501) > 0.5) node.classList.add("flip");
+    room.appendChild(node);
+  }
 }
 
 function gain(amount, x, y) {
