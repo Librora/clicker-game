@@ -1,45 +1,45 @@
-const SAVE_KEY = "stardust-clicker-v1";
+const SAVE_KEY = "neko-clicker-v1";
 
 const UPGRADES = [
   {
-    id: "spark",
-    name: "ひとひらの力",
-    desc: "クリック +1",
+    id: "teaser",
+    name: "猫じゃらし",
+    desc: "なでる +1匹",
     baseCost: 15,
     click: 1,
   },
   {
-    id: "mote",
-    name: "光の塵",
-    desc: "自動 +0.5 / 秒",
+    id: "niboshi",
+    name: "にぼし",
+    desc: "においにつられて +0.5匹 / 秒",
     baseCost: 40,
     auto: 0.5,
   },
   {
-    id: "wand",
-    name: "星の杖",
-    desc: "クリック +8",
+    id: "box",
+    name: "段ボール箱",
+    desc: "なでる +8匹",
     baseCost: 250,
     click: 8,
   },
   {
-    id: "lantern",
-    name: "ランタン",
-    desc: "自動 +4 / 秒",
+    id: "kotatsu",
+    name: "こたつ",
+    desc: "ぬくぬく +4匹 / 秒",
     baseCost: 600,
     auto: 4,
   },
   {
-    id: "forge",
-    name: "星雲の炉",
-    desc: "自動 +25 / 秒",
+    id: "cafe",
+    name: "猫カフェ",
+    desc: "にぎわって +25匹 / 秒",
     baseCost: 4000,
     auto: 25,
   },
   {
-    id: "core",
-    name: "銀河の核",
-    desc: "クリック +80",
+    id: "maneki",
+    name: "招き猫",
+    desc: "なでる +80匹",
     baseCost: 12000,
     click: 80,
   },
@@ -56,7 +56,8 @@ const pointsEl = document.getElementById("points");
 const clickPowerEl = document.getElementById("click-power");
 const perSecondEl = document.getElementById("per-second");
 const upgradesEl = document.getElementById("upgrades");
-const orb = document.getElementById("orb");
+const cat = document.getElementById("cat");
+const room = document.getElementById("room");
 const floaters = document.getElementById("floaters");
 const resetBtn = document.getElementById("reset");
 
@@ -100,7 +101,8 @@ function recomputeRates() {
 }
 
 function render() {
-  pointsEl.textContent = formatNumber(state.points);
+  pointsEl.textContent = `${formatNumber(Math.floor(state.points))} 匹`;
+  renderRoom();
   clickPowerEl.textContent = `+${formatNumber(state.clickPower)}`;
   perSecondEl.textContent = `${formatNumber(state.autoPerSec)} / 秒`;
 
@@ -123,6 +125,36 @@ function render() {
   }
 }
 
+// 部屋に集まっている猫（最大 MAX_ROOM_CATS 匹まで表示）
+const MAX_ROOM_CATS = 40;
+const CAT_FACES = ["🐈", "🐱", "🐈‍⬛", "😺", "😸", "🐾"];
+let roomCount = -1;
+
+function seeded(n) {
+  const x = Math.sin(n * 9301 + 49297) * 233280;
+  return x - Math.floor(x);
+}
+
+function renderRoom() {
+  const count = Math.min(MAX_ROOM_CATS, Math.floor(state.points));
+  if (count === roomCount) return;
+  while (room.children.length > count) room.lastChild.remove();
+  for (let i = room.children.length; i < count; i += 1) {
+    const node = document.createElement("span");
+    node.className = "room-cat";
+    node.textContent = CAT_FACES[Math.floor(seeded(i + 1) * CAT_FACES.length)];
+    const angle = seeded(i + 101) * Math.PI * 2;
+    const radius = 0.62 + seeded(i + 201) * 0.36;
+    node.style.left = `${50 + Math.cos(angle) * radius * 46}%`;
+    node.style.top = `${48 + Math.sin(angle) * radius * 44}%`;
+    node.style.fontSize = `${18 + seeded(i + 301) * 14}px`;
+    node.style.animationDelay = `${seeded(i + 401) * -3}s`;
+    if (seeded(i + 501) > 0.5) node.classList.add("flip");
+    room.appendChild(node);
+  }
+  roomCount = count;
+}
+
 function gain(amount, x, y) {
   state.points += amount;
   spawnFloater(amount, x, y);
@@ -133,7 +165,7 @@ function gain(amount, x, y) {
 function spawnFloater(amount, x, y) {
   const node = document.createElement("span");
   node.className = "floater";
-  node.textContent = `+${formatNumber(amount)}`;
+  node.textContent = `+${formatNumber(amount)}匹`;
   const bounds = floaters.getBoundingClientRect();
   node.style.left = `${x - bounds.left}px`;
   node.style.top = `${y - bounds.top}px`;
@@ -178,15 +210,17 @@ function load() {
   }
 }
 
-orb.addEventListener("click", (event) => {
-  orb.classList.remove("pop");
-  void orb.offsetWidth;
-  orb.classList.add("pop");
+cat.addEventListener("click", (event) => {
+  cat.classList.remove("pop");
+  void cat.offsetWidth;
+  cat.classList.add("pop");
+  clearTimeout(cat.popTimer);
+  cat.popTimer = setTimeout(() => cat.classList.remove("pop"), 220);
   gain(state.clickPower, event.clientX, event.clientY);
 });
 
 resetBtn.addEventListener("click", () => {
-  if (!confirm("進行状況を消して最初から始めますか？")) return;
+  if (!confirm("猫たちとお別れして、最初から始めますか？")) return;
   state.points = 0;
   for (const upgrade of UPGRADES) state.owned[upgrade.id] = 0;
   recomputeRates();
@@ -200,14 +234,14 @@ function tick(now) {
   last = now;
   if (state.autoPerSec > 0) {
     state.points += state.autoPerSec * delta;
-    pointsEl.textContent = formatNumber(state.points);
-    for (const button of upgradesEl.querySelectorAll(".upgrade")) {
-      const index = [...upgradesEl.children].indexOf(button);
+    pointsEl.textContent = `${formatNumber(Math.floor(state.points))} 匹`;
+    renderRoom();
+    [...upgradesEl.children].forEach((button, index) => {
       const cost = costOf(UPGRADES[index]);
       const affordable = state.points >= cost;
       button.disabled = !affordable;
       button.classList.toggle("affordable", affordable);
-    }
+    });
   }
   requestAnimationFrame(tick);
 }
