@@ -377,6 +377,25 @@ h1 {
   box-shadow: inset -4px -5px 8px rgba(0, 0, 0, 0.12);
 }
 
+.secret-icon {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 700;
+  background: #b9aca0;
+}
+
+.upgrade.secret .upgrade-name {
+  letter-spacing: 0.1em;
+}
+
+.upgrade-note {
+  padding: 4px 0 8px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .upgrade.locked .breed-icon {
   filter: grayscale(1) brightness(0.8);
   opacity: 0.6;
