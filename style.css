@@ -129,6 +129,14 @@ h1 {
   scale: -1 1;
 }
 
+.room-cat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgba(120, 70, 30, 0.2));
+}
+
 @keyframes wander {
   from { translate: 0 0; }
   to { translate: 6px -4px; }
