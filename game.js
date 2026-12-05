@@ -634,34 +634,75 @@ function prestige() {
   save();
 }
 
-// 部屋に集まっている猫（最大 MAX_ROOM_CATS 匹まで表示）
-const MAX_ROOM_CATS = 40;
-const CAT_FACES = ["🐈", "🐱", "🐈‍⬛", "😺", "😸", "🐾"];
-let roomCount = -1;
+// 部屋に集まっている猫
+// 仲間にした猫（ルーム猫を除く）を、レベルに関係なく種類ごとに1匹ずつ並べる
+let roomSignature = "";
 
 function seeded(n) {
   const x = Math.sin(n * 9301 + 49297) * 233280;
   return x - Math.floor(x);
 }
 
+// 部屋に出す猫（猫の id の配列）。仲間にした猫を種類ごとに1匹ずつ
+function roomCatSlots() {
+  return listedCats()
+    .filter((breed) => state.levels[breed.id] > 0)
+    .map((breed) => breed.id);
+}
+
+// 小さな顔のアイコン（真ん中の猫と同じ毛色・模様を、目と鼻だけで簡単に描く）
+function miniFaceSvg(id) {
+  const face = ROOM_CATS[id].face;
+  const fur = face.fur;
+  const mark = face.mark || fur;
+  const mark2 = face.mark2 || mark;
+  const ear = face.ear || fur;
+  const eye = face.eye || "#3b2a20";
+  const patterns = {
+    tabby: `<g fill="${mark}"><path d="M100 50 L90 74 L110 74 Z"/><path d="M78 54 L72 74 L88 72 Z"/><path d="M122 54 L128 74 L112 72 Z"/></g>`,
+    mike: `<g clip-path="url(#head-clip)"><ellipse cx="58" cy="76" rx="40" ry="34" fill="${mark}"/><ellipse cx="150" cy="70" rx="36" ry="30" fill="${mark2}"/></g>`,
+    hachiware: `<g clip-path="url(#head-clip)"><path d="M20 40 L180 40 L180 132 L136 132 L100 74 L64 132 L20 132 Z" fill="${mark}"/></g>`,
+    point: `<ellipse cx="100" cy="132" rx="34" ry="24" fill="${mark}" opacity="0.55"/>`,
+    spots: `<g fill="${mark}"><ellipse cx="70" cy="68" rx="9" ry="7"/><ellipse cx="128" cy="66" rx="9" ry="7"/><ellipse cx="46" cy="110" rx="8" ry="9"/><ellipse cx="154" cy="110" rx="8" ry="9"/><ellipse cx="100" cy="160" rx="9" ry="6"/></g>`,
+    solid: "",
+  };
+  return `<svg viewBox="0 0 200 200" aria-hidden="true">
+    <path d="M38 92 L52 24 L96 66 Z M162 92 L148 24 L104 66 Z" fill="${ear}"/>
+    <ellipse cx="100" cy="112" rx="74" ry="64" fill="${fur}"/>
+    ${patterns[face.pattern] || ""}
+    <g fill="${eye}"><ellipse cx="72" cy="110" rx="11" ry="14"/><ellipse cx="128" cy="110" rx="11" ry="14"/></g>
+    <path d="M92 126 L108 126 L100 135 Z" fill="#e86a7a"/>
+  </svg>`;
+}
+
 function renderRoom() {
-  const count = Math.min(MAX_ROOM_CATS, Math.floor(state.points));
-  if (count === roomCount) return;
-  while (room.children.length > count) room.lastChild.remove();
-  for (let i = room.children.length; i < count; i += 1) {
+  const slots = roomCatSlots();
+  const signature = slots.join(",");
+  if (signature === roomSignature) return;
+  roomSignature = signature;
+  // いなくなった猫を外し、新しく仲間になった猫だけを足す（いる猫は動かさない）
+  for (const node of [...room.children]) {
+    if (!slots.includes(node.dataset.breed)) node.remove();
+  }
+  for (const id of slots) {
+    if (room.querySelector(`[data-breed="${id}"]`)) continue;
+    // 猫の種類ごとに決まった場所。真ん中の猫を囲むように、15種類で一周する
+    const index = CATS.findIndex((breed) => breed.id === id);
     const node = document.createElement("span");
     node.className = "room-cat";
-    node.textContent = CAT_FACES[Math.floor(seeded(i + 1) * CAT_FACES.length)];
-    const angle = seeded(i + 101) * Math.PI * 2;
-    const radius = 0.62 + seeded(i + 201) * 0.36;
-    node.style.left = `${50 + Math.cos(angle) * radius * 46}%`;
-    node.style.top = `${48 + Math.sin(angle) * radius * 44}%`;
-    node.style.fontSize = `${18 + seeded(i + 301) * 14}px`;
-    node.style.animationDelay = `${seeded(i + 401) * -3}s`;
-    if (seeded(i + 501) > 0.5) node.classList.add("flip");
+    node.dataset.breed = id;
+    node.title = breedById(id).name;
+    node.innerHTML = miniFaceSvg(id);
+    const angle = -Math.PI / 2 + (index / CATS.length) * Math.PI * 2 + (seeded(index + 101) - 0.5) * 0.12;
+    const radius = 0.94 + seeded(index + 201) * 0.06;
+    node.style.left = `${50 + Math.cos(angle) * radius * 40}%`;
+    node.style.top = `${45 + Math.sin(angle) * radius * 36}%`;
+    // 大きさは 52〜80px（狭い画面では CSS で小さくする）
+    node.style.setProperty("--size", String(Math.round(52 + seeded(index + 301) * 28)));
+    node.style.animationDelay = `${seeded(index + 401) * -3}s, 0s`;
+    if (seeded(index + 501) > 0.5) node.classList.add("flip");
     room.appendChild(node);
   }
-  roomCount = count;
 }
 
 function gain(amount, x, y) {
