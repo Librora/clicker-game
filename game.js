@@ -53,6 +53,15 @@ const CATS = [
   },
 ];
 
+// なでる力を上げるお世話道具。何回でも買えて、買うたびに値段が上がる
+// click: 1個あたりの「なでる」で増えるなでP
+const TOOLS = [
+  { id: "teaser", name: "猫じゃらし", icon: "🌾", note: "ふりふりすると大よろこび", baseCost: 20, click: 1 },
+  { id: "brush", name: "ブラシ", icon: "🖌️", note: "毛づやがよくなる", baseCost: 300, click: 5 },
+  { id: "scratcher", name: "爪とぎ", icon: "🪵", note: "ごきげんでなでさせてくれる", baseCost: 3000, click: 20 },
+  { id: "tower", name: "キャットタワー", icon: "🏠", note: "高いところから甘えにくる", baseCost: 25000, click: 100 },
+];
+
 // 10レベルごとに効果が2倍になる
 const MILESTONE_STEP = 10;
 const COST_GROWTH = 1.15;
@@ -62,12 +71,17 @@ const state = {
   clickPower: 1,
   autoPerSec: 0,
   levels: Object.fromEntries(CATS.map((item) => [item.id, 0])),
+  tools: Object.fromEntries(TOOLS.map((item) => [item.id, 0])),
 };
+
+let activeTab = "cats";
 
 const pointsEl = document.getElementById("points");
 const clickPowerEl = document.getElementById("click-power");
 const perSecondEl = document.getElementById("per-second");
 const upgradesEl = document.getElementById("upgrades");
+const toolsEl = document.getElementById("tools");
+const tabButtons = document.querySelectorAll(".tab");
 const cat = document.getElementById("cat");
 const room = document.getElementById("room");
 const floaters = document.getElementById("floaters");
@@ -75,6 +89,10 @@ const resetBtn = document.getElementById("reset");
 
 function costOf(breed) {
   return Math.floor(breed.baseCost * Math.pow(COST_GROWTH, state.levels[breed.id]));
+}
+
+function toolCostOf(tool) {
+  return Math.floor(tool.baseCost * Math.pow(COST_GROWTH, state.tools[tool.id]));
 }
 
 function multiplierAt(level) {
@@ -131,6 +149,9 @@ function recomputeRates() {
     click += effect.click;
     auto += effect.auto;
   }
+  for (const tool of TOOLS) {
+    click += tool.click * state.tools[tool.id];
+  }
   state.clickPower = click;
   state.autoPerSec = auto;
 }
@@ -150,6 +171,7 @@ function render() {
     button.type = "button";
     button.className = "upgrade";
     if (level === 0) button.classList.add("locked");
+    button.dataset.cost = cost;
     button.disabled = state.points < cost;
     if (!button.disabled) button.classList.add("affordable");
     button.innerHTML = `
@@ -161,6 +183,36 @@ function render() {
     `;
     button.addEventListener("click", () => levelUp(breed));
     upgradesEl.appendChild(button);
+  }
+
+  toolsEl.innerHTML = "";
+  for (const tool of TOOLS) {
+    const owned = state.tools[tool.id];
+    const cost = toolCostOf(tool);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "upgrade";
+    if (owned === 0) button.classList.add("locked");
+    button.dataset.cost = cost;
+    button.disabled = state.points < cost;
+    if (!button.disabled) button.classList.add("affordable");
+    button.innerHTML = `
+      <span class="tool-icon" aria-hidden="true">${tool.icon}</span>
+      <span class="upgrade-name">${tool.name}<span class="upgrade-level">${owned > 0 ? `${owned}個` : "未所持"}</span></span>
+      <span class="upgrade-desc">${tool.note}</span>
+      <span class="upgrade-owned">1個で なでる +${formatNumber(tool.click)}${owned > 0 ? `・合計 +${formatNumber(tool.click * owned)}` : ""}</span>
+      <span class="upgrade-cost"><span class="upgrade-action">買う</span>${formatNumber(cost)} なでP</span>
+    `;
+    button.addEventListener("click", () => buyTool(tool));
+    toolsEl.appendChild(button);
+  }
+
+  upgradesEl.hidden = activeTab !== "cats";
+  toolsEl.hidden = activeTab !== "tools";
+  for (const tab of tabButtons) {
+    const selected = tab.dataset.tab === activeTab;
+    tab.classList.toggle("active", selected);
+    tab.setAttribute("aria-selected", String(selected));
   }
 }
 
@@ -222,12 +274,23 @@ function levelUp(breed) {
   save();
 }
 
+function buyTool(tool) {
+  const cost = toolCostOf(tool);
+  if (state.points < cost) return;
+  state.points -= cost;
+  state.tools[tool.id] += 1;
+  recomputeRates();
+  render();
+  save();
+}
+
 function save() {
   localStorage.setItem(
     SAVE_KEY,
     JSON.stringify({
       points: state.points,
       levels: state.levels,
+      tools: state.tools,
     })
   );
 }
@@ -244,6 +307,12 @@ function load() {
         if (Number.isInteger(level) && level >= 0) state.levels[breed.id] = level;
       }
     }
+    if (data.tools && typeof data.tools === "object") {
+      for (const tool of TOOLS) {
+        const count = data.tools[tool.id];
+        if (Number.isInteger(count) && count >= 0) state.tools[tool.id] = count;
+      }
+    }
   } catch {
     localStorage.removeItem(SAVE_KEY);
   }
@@ -258,10 +327,18 @@ cat.addEventListener("click", (event) => {
   gain(state.clickPower, event.clientX, event.clientY);
 });
 
+for (const tab of tabButtons) {
+  tab.addEventListener("click", () => {
+    activeTab = tab.dataset.tab;
+    render();
+  });
+}
+
 resetBtn.addEventListener("click", () => {
   if (!confirm("猫たちとお別れして、最初から始めますか？")) return;
   state.points = 0;
   for (const breed of CATS) state.levels[breed.id] = 0;
+  for (const tool of TOOLS) state.tools[tool.id] = 0;
   recomputeRates();
   render();
   save();
@@ -275,12 +352,11 @@ function tick(now) {
     state.points += state.autoPerSec * delta;
     pointsEl.textContent = `${formatNumber(Math.floor(state.points))} なでP`;
     renderRoom();
-    [...upgradesEl.children].forEach((button, index) => {
-      const cost = costOf(CATS[index]);
-      const affordable = state.points >= cost;
+    for (const button of document.querySelectorAll(".upgrade")) {
+      const affordable = state.points >= Number(button.dataset.cost);
       button.disabled = !affordable;
       button.classList.toggle("affordable", affordable);
-    });
+    }
   }
   requestAnimationFrame(tick);
 }
