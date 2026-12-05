@@ -39,14 +39,42 @@
       <div id="room" class="room" aria-hidden="true"></div>
       <button id="cat" class="cat" type="button" aria-label="猫をなでてなでPをためる">
         <svg viewBox="0 0 200 200" class="cat-svg" aria-hidden="true">
+          <defs>
+            <clipPath id="head-clip">
+              <ellipse cx="100" cy="112" rx="74" ry="64" />
+            </clipPath>
+          </defs>
           <path class="ear" d="M38 92 L52 24 L96 66 Z" />
           <path class="ear" d="M162 92 L148 24 L104 66 Z" />
           <path class="ear-in" d="M50 80 L58 40 L84 66 Z" />
           <path class="ear-in" d="M150 80 L142 40 L116 66 Z" />
           <ellipse class="head" cx="100" cy="112" rx="74" ry="64" />
-          <path class="stripe" d="M100 50 L92 70 L108 70 Z" />
-          <path class="stripe" d="M80 54 L76 70 L88 68 Z" />
-          <path class="stripe" d="M120 54 L124 70 L112 68 Z" />
+          <g class="mark mark-tabby">
+            <path class="stripe" d="M100 50 L92 70 L108 70 Z" />
+            <path class="stripe" d="M80 54 L76 70 L88 68 Z" />
+            <path class="stripe" d="M120 54 L124 70 L112 68 Z" />
+            <path class="stripe" d="M27 104 L48 108 L27 114 Z" />
+            <path class="stripe" d="M173 104 L152 108 L173 114 Z" />
+          </g>
+          <g class="mark mark-mike" clip-path="url(#head-clip)">
+            <ellipse class="patch" cx="58" cy="76" rx="40" ry="34" />
+            <ellipse class="patch2" cx="150" cy="70" rx="36" ry="30" />
+          </g>
+          <g class="mark mark-hachiware" clip-path="url(#head-clip)">
+            <path class="patch" d="M20 40 L180 40 L180 132 L136 132 L100 74 L64 132 L20 132 Z" />
+          </g>
+          <g class="mark mark-point" clip-path="url(#head-clip)">
+            <ellipse class="patch soft" cx="100" cy="132" rx="34" ry="24" />
+          </g>
+          <g class="mark mark-spots" clip-path="url(#head-clip)">
+            <ellipse class="patch" cx="70" cy="68" rx="7" ry="5" />
+            <ellipse class="patch" cx="98" cy="58" rx="6" ry="5" />
+            <ellipse class="patch" cx="128" cy="66" rx="7" ry="5" />
+            <ellipse class="patch" cx="46" cy="104" rx="6" ry="7" />
+            <ellipse class="patch" cx="154" cy="104" rx="6" ry="7" />
+            <ellipse class="patch" cx="58" cy="150" rx="7" ry="5" />
+            <ellipse class="patch" cx="142" cy="150" rx="7" ry="5" />
+          </g>
           <g class="eyes">
             <ellipse cx="72" cy="108" rx="9" ry="12" />
             <ellipse cx="128" cy="108" rx="9" ry="12" />
@@ -80,9 +108,11 @@
         <button class="tab active" type="button" role="tab" data-tab="cats" aria-selected="true">猫</button>
         <button class="tab" type="button" role="tab" data-tab="tools" aria-selected="false">お世話道具</button>
         <button class="tab" type="button" role="tab" data-tab="prestige" aria-selected="false">旅立ち</button>
+        <button class="tab" type="button" role="tab" data-tab="room" aria-selected="false">ルーム猫</button>
       </div>
       <ul id="upgrades" class="upgrades"></ul>
       <ul id="tools" class="upgrades" hidden></ul>
+      <div id="room-cats" class="upgrades room-cats" hidden></div>
       <section id="prestige" class="prestige" hidden>
         <p class="prestige-lead">猫たちと旅に出て新しい町に引っ越すと、最初からやり直す代わりに<strong>またたび</strong>がもらえます。これまでにもらったまたたび1個につき、なでPの増え方が2%アップします。またたびは下の永続効果に使えて、使ってもボーナスは下がりません。</p>
         <dl class="prestige-stats">

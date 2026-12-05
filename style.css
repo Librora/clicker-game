@@ -158,28 +158,56 @@ h1 {
   filter: drop-shadow(0 10px 14px rgba(120, 70, 30, 0.25));
 }
 
-.cat .head,
+.cat .head {
+  fill: var(--fur, #f3a85c);
+}
+
 .cat .ear {
-  fill: var(--fur);
+  fill: var(--ear, var(--fur, #f3a85c));
+}
+
+/* 模様はルーム猫の pattern に合うものだけ表示する */
+.cat .mark {
+  display: none;
+}
+
+.cat[data-pattern="tabby"] .mark-tabby,
+.cat[data-pattern="mike"] .mark-mike,
+.cat[data-pattern="hachiware"] .mark-hachiware,
+.cat[data-pattern="point"] .mark-point,
+.cat[data-pattern="spots"] .mark-spots {
+  display: inline;
+}
+
+.cat .patch {
+  fill: var(--mark);
+}
+
+.cat .patch2 {
+  fill: var(--mark2);
+}
+
+.cat .patch.soft {
+  opacity: 0.55;
 }
 
 .cat .ear-in {
-  fill: #f8c9b0;
+  fill: var(--inner, #f8c9b0);
 }
 
 .cat .stripe {
-  fill: var(--fur-dark);
+  fill: var(--mark, #d9823a);
 }
 
 .cat .eyes {
-  fill: #3b2a20;
+  fill: var(--eye, #3b2a20);
 }
 
 .cat .eyes-closed,
 .cat .mouth,
 .cat .whiskers {
   fill: none;
-  stroke: #3b2a20;
+  stroke: var(--line, #3b2a20);
   stroke-width: 3;
   stroke-linecap: round;
 }
@@ -294,12 +322,14 @@ h1 {
 
 .tab {
   flex: 1;
-  padding: 8px 12px;
+  padding: 8px 6px;
+  white-space: nowrap;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
   font: inherit;
+  font-size: 14px;
   font-weight: 650;
   cursor: pointer;
 }
@@ -421,6 +451,18 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.room-cats .prestige-lead {
+  flex-shrink: 0;
+}
+
+.upgrade.room-cat-card.adopted .upgrade-level {
+  background: var(--gold);
+}
+
+.upgrade.room-cat-card.adopted .upgrade-cost {
+  color: var(--gold);
 }
 
 .upgrade.perk.owned {
