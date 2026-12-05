@@ -1,15 +1,15 @@
 const SAVE_KEY = "neko-clicker-v2";
 
 // 仲間にできる猫の種類。レベルを上げるほど効果が大きくなる
-// click: レベル1あたりの「なでる」で増える猫 / auto: レベル1あたりの毎秒増える猫
+// auto: レベル1あたりの、1秒ごとに増えるなでP（なでる力はお世話道具で上げる）
 const CATS = [
   {
     id: "chatora",
     name: "茶トラ",
-    trait: "なで上手",
+    trait: "そばで丸くなってくれる",
     coat: ["#f3a85c", "#d9823a"],
     baseCost: 15,
-    click: 1,
+    auto: 0.2,
   },
   {
     id: "mike",
@@ -22,10 +22,10 @@ const CATS = [
   {
     id: "kuro",
     name: "黒猫",
-    trait: "なでると幸運を招く",
+    trait: "幸運を招く",
     coat: ["#2f2a2e", "#4a4248"],
     baseCost: 250,
-    click: 8,
+    auto: 2,
   },
   {
     id: "sabatora",
@@ -46,10 +46,10 @@ const CATS = [
   {
     id: "mainecoon",
     name: "メインクーン",
-    trait: "大きな手でなでられ上手",
+    trait: "大きな体でどっしり甘える",
     coat: ["#a0714a", "#6e4a2e"],
     baseCost: 12000,
-    click: 80,
+    auto: 60,
   },
 ];
 
@@ -100,15 +100,11 @@ function multiplierAt(level) {
 }
 
 function effectAt(breed, level) {
-  const scale = level * multiplierAt(level);
-  return { click: (breed.click || 0) * scale, auto: (breed.auto || 0) * scale };
+  return breed.auto * level * multiplierAt(level);
 }
 
 function effectText(breed, level) {
-  const effect = effectAt(breed, level);
-  return breed.click
-    ? `なでる +${formatNumber(effect.click)} なでP`
-    : `+${formatNumber(effect.auto)} なでP / 秒`;
+  return `+${formatNumber(effectAt(breed, level))} なでP / 秒`;
 }
 
 function coatStyle(breed) {
@@ -145,9 +141,7 @@ function recomputeRates() {
   let click = 1;
   let auto = 0;
   for (const breed of CATS) {
-    const effect = effectAt(breed, state.levels[breed.id]);
-    click += effect.click;
-    auto += effect.auto;
+    auto += effectAt(breed, state.levels[breed.id]);
   }
   for (const tool of TOOLS) {
     click += tool.click * state.tools[tool.id];
