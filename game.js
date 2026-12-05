@@ -150,7 +150,6 @@ const BONUS_PER_MATATABI = 0.02;
 // （またたびを使っても、ボーナスは「これまでにもらった合計」で決まるので下がらない）
 const PERKS = [
   { id: "memories", name: "旅の思い出", icon: "🧳", desc: "旅のあと、なでP 1,000 を持った状態で始まる", cost: 1 },
-  { id: "letter", name: "猫の手紙", icon: "✉️", desc: "旅のあと、茶トラがLv.1で仲間になった状態で始まる", cost: 2 },
   { id: "stamp", name: "肉球スタンプ", icon: "🐾", desc: "なでたときのなでPが +25%", cost: 3 },
   { id: "bed", name: "ふかふかベッド", icon: "🛏️", desc: "自動でたまるなでPが +25%", cost: 3 },
   { id: "maneki", name: "まねき上手", icon: "🔔", desc: "猫のレベルアップの値段の伸びが 1.15倍 → 1.14倍", cost: 10 },
@@ -158,6 +157,31 @@ const PERKS = [
   { id: "daisuki", name: "大好きのしるし", icon: "💗", desc: "10レベルごとの効果が 2倍 → 2.5倍", cost: 25 },
 ];
 const MEMORIES_START_POINTS = 1000;
+// 削除した永続効果「猫の手紙」の値段。買っていたセーブには返す
+const REMOVED_LETTER_COST = 2;
+
+// ルーム猫（画面の真ん中でなでる猫）。またたびで迎えると、いつでも切り替えられる
+// pet: なでたときのなでP（お世話道具の分は別に足す） / cost: 迎える値段（またたび）
+// face: 真ん中の猫の描き方。fur 地の色 / mark 模様の色 / mark2 2つめの模様の色 / pattern 模様
+//       ear 耳の外側 / eye 目 / line 口とひげ / inner 耳の内側
+const ROOM_CATS = {
+  chatora: { pet: 1, cost: 0, face: { fur: "#f3a85c", mark: "#d9823a", pattern: "tabby" } },
+  mike: { pet: 2, cost: 2, face: { fur: "#fffaf3", mark: "#e8913f", mark2: "#3b2a20", pattern: "mike" } },
+  kuro: { pet: 4, cost: 3, face: { fur: "#2f2a2e", pattern: "solid", eye: "#e8c547", line: "#e9e2da", inner: "#6b5560" } },
+  sabatora: { pet: 6, cost: 4, face: { fur: "#a8afb6", mark: "#5e666e", pattern: "tabby" } },
+  persian: { pet: 10, cost: 6, face: { fur: "#f4ece0", pattern: "solid", eye: "#c8892e" } },
+  mainecoon: { pet: 15, cost: 8, face: { fur: "#a0714a", mark: "#5e3f26", pattern: "tabby" } },
+  kijitora: { pet: 25, cost: 10, face: { fur: "#8a6a48", mark: "#3f3024", pattern: "tabby", eye: "#4a3a1a" } },
+  hachiware: { pet: 40, cost: 13, face: { fur: "#ffffff", mark: "#2f2a2e", pattern: "hachiware", ear: "#2f2a2e", inner: "#6b5560", eye: "#d9a441" } },
+  shiro: { pet: 60, cost: 16, face: { fur: "#ffffff", pattern: "solid", eye: "#5b9bd5" } },
+  siamese: { pet: 100, cost: 20, face: { fur: "#f3e6cf", mark: "#5a4032", pattern: "point", ear: "#5a4032", eye: "#4a90d9", inner: "#8a6a5a" } },
+  russianblue: { pet: 150, cost: 25, face: { fur: "#8e9cad", pattern: "solid", eye: "#5fae62", line: "#2f3640", inner: "#c9a7b0" } },
+  americanshorthair: { pet: 250, cost: 30, face: { fur: "#c9ccd0", mark: "#3d3f44", pattern: "tabby" } },
+  scottishfold: { pet: 400, cost: 40, face: { fur: "#d8c3a5", pattern: "solid", eye: "#c8892e" } },
+  bengal: { pet: 600, cost: 50, face: { fur: "#e2a654", mark: "#4a3020", pattern: "spots" } },
+  ragdoll: { pet: 1000, cost: 60, face: { fur: "#f6efe4", mark: "#7a6a60", pattern: "point", ear: "#7a6a60", eye: "#4a90d9", inner: "#a8928a" } },
+};
+const FIRST_ROOM_CAT = "chatora";
 const PERK_BOOST = 1.25;
 const MANEKI_COST_GROWTH = 1.14;
 const DAISUKI_MILESTONE = 2.5;
@@ -178,6 +202,8 @@ const state = {
   matatabiEarned: 0, // これまでにもらったまたたびの合計。ボーナスはこちらで決まる
   prestigeCount: 0,
   perks: Object.fromEntries(PERKS.map((item) => [item.id, false])),
+  roomCat: FIRST_ROOM_CAT, // 今のルーム猫
+  roomCatsOwned: Object.fromEntries(CATS.map((item) => [item.id, item.id === FIRST_ROOM_CAT])), // 迎えた猫
 };
 
 let lastPrestigeGain = 0;
@@ -202,6 +228,8 @@ const prestigeAfterEl = document.getElementById("prestige-after");
 const prestigeLostEl = document.getElementById("prestige-lost");
 const prestigeKeptEl = document.getElementById("prestige-kept");
 const perksEl = document.getElementById("perks");
+const roomCatsEl = document.getElementById("room-cats");
+const hintEl = document.querySelector(".hint");
 const prestigeConfirmBtn = document.getElementById("prestige-confirm");
 const prestigeCancelBtn = document.getElementById("prestige-cancel");
 
@@ -253,10 +281,19 @@ function coatStyle(breed) {
   }
 }
 
-// ひとつ前の猫をまだ仲間にしていない猫は「？？？」で隠す
-function isSecret(index) {
+// 猫一覧に出す猫（ルーム猫は一覧に出さない）
+function listedCats() {
+  return CATS.filter((breed) => breed.id !== state.roomCat);
+}
+
+// 一覧でひとつ前の猫をまだ仲間にしていない猫は「？？？」で隠す
+function isSecret(cats, index) {
   if (index === 0) return false;
-  return state.levels[CATS[index].id] === 0 && state.levels[CATS[index - 1].id] === 0;
+  return state.levels[cats[index].id] === 0 && state.levels[cats[index - 1].id] === 0;
+}
+
+function breedById(id) {
+  return CATS.find((breed) => breed.id === id);
 }
 
 function formatNumber(value) {
@@ -307,7 +344,7 @@ function addPoints(amount) {
 }
 
 function recomputeRates() {
-  let click = 1;
+  let click = ROOM_CATS[state.roomCat].pet;
   let auto = 0;
   for (const breed of CATS) {
     auto += effectAt(breed, state.levels[breed.id]);
@@ -329,8 +366,9 @@ function render() {
   upgradesEl.innerHTML = "";
   let shownSecret = false;
   let hiddenCount = 0;
-  for (const [index, breed] of CATS.entries()) {
-    if (isSecret(index)) {
+  const cats = listedCats();
+  for (const [index, breed] of cats.entries()) {
+    if (isSecret(cats, index)) {
       if (shownSecret) {
         hiddenCount += 1;
         continue;
@@ -389,9 +427,12 @@ function render() {
   }
 
   renderMatatabi();
+  renderRoomCat();
+  renderRoomCats();
   renderPerks();
   renderPrestige();
 
+  roomCatsEl.hidden = activeTab !== "room";
   upgradesEl.hidden = activeTab !== "cats";
   toolsEl.hidden = activeTab !== "tools";
   prestigeEl.hidden = activeTab !== "prestige";
@@ -419,6 +460,78 @@ function secretCard(breed) {
 
 function renderMatatabi() {
   matatabiEl.textContent = `${formatNumber(state.matatabi)}個（${bonusText()}）`;
+}
+
+// 真ん中の猫の見た目と案内文を、今のルーム猫に合わせる
+function renderRoomCat() {
+  const breed = breedById(state.roomCat);
+  const face = ROOM_CATS[state.roomCat].face;
+  const vars = {
+    "--fur": face.fur,
+    "--mark": face.mark || face.fur,
+    "--mark2": face.mark2 || face.mark || face.fur,
+    "--ear": face.ear || face.fur,
+    "--eye": face.eye || "#3b2a20",
+    "--line": face.line || "#3b2a20",
+    "--inner": face.inner || "#f8c9b0",
+  };
+  for (const [name, value] of Object.entries(vars)) cat.style.setProperty(name, value);
+  cat.dataset.pattern = face.pattern;
+  cat.setAttribute("aria-label", `${breed.name}をなでてなでPをためる`);
+  hintEl.textContent = `ルーム猫の${breed.name}をなでて、なでPをためよう`;
+}
+
+function renderRoomCats() {
+  roomCatsEl.innerHTML = "";
+  const intro = document.createElement("p");
+  intro.className = "prestige-lead";
+  intro.innerHTML = "またたびで猫を<strong>ルーム猫</strong>として迎えると、真ん中でなでる猫をいつでも切り替えられます。なでたときのなでPは猫ごとに変わります。ルーム猫は猫一覧には出ません（レベルと効果はそのまま残ります）。";
+  roomCatsEl.appendChild(intro);
+  for (const breed of CATS) {
+    const room = ROOM_CATS[breed.id];
+    const owned = state.roomCatsOwned[breed.id];
+    const current = state.roomCat === breed.id;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "upgrade perk room-cat-card";
+    if (current) button.classList.add("owned", "current");
+    else if (owned) button.classList.add("adopted");
+    button.disabled = current || (!owned && state.matatabi < room.cost);
+    if (!button.disabled) button.classList.add("affordable");
+    const badge = current ? "ルーム中" : owned ? "迎え済み" : "";
+    const action = current
+      ? '<span class="upgrade-action">今のルーム猫</span>'
+      : owned
+        ? '<span class="upgrade-action">切り替え</span>ルーム猫にする'
+        : `<span class="upgrade-action">迎える</span>またたび ${formatNumber(room.cost)}個`;
+    button.innerHTML = `
+      <span class="breed-icon" style="${coatStyle(breed)}"></span>
+      <span class="upgrade-name">${breed.name}${badge ? `<span class="upgrade-level">${badge}</span>` : ""}</span>
+      <span class="upgrade-desc">なでたとき +${formatNumber(room.pet)} なでP</span>
+      <span class="upgrade-owned">${breed.trait}</span>
+      <span class="upgrade-cost">${action}</span>
+    `;
+    if (!current) button.addEventListener("click", () => (owned ? switchRoomCat(breed) : adoptRoomCat(breed)));
+    roomCatsEl.appendChild(button);
+  }
+}
+
+function adoptRoomCat(breed) {
+  const cost = ROOM_CATS[breed.id].cost;
+  if (state.roomCatsOwned[breed.id] || state.matatabi < cost) return;
+  state.matatabi -= cost;
+  state.roomCatsOwned[breed.id] = true;
+  lastPrestigeGain = 0;
+  render();
+  save();
+}
+
+function switchRoomCat(breed) {
+  if (!state.roomCatsOwned[breed.id] || state.roomCat === breed.id) return;
+  state.roomCat = breed.id;
+  recomputeRates();
+  render();
+  save();
 }
 
 function renderPerks() {
@@ -491,8 +604,7 @@ function openPrestigeDialog() {
   if (hasPerk("toolbox")) kept.push("お世話道具の半分（道具箱）");
   else lost.push("お世話道具");
   if (hasPerk("memories")) kept.push(`なでP ${formatNumber(MEMORIES_START_POINTS)} から始まる（旅の思い出）`);
-  if (hasPerk("letter")) kept.push("茶トラ Lv.1 から始まる（猫の手紙）");
-  kept.push("買った永続効果", "旅に出た回数");
+  kept.push(`ルーム猫（${breedById(state.roomCat).name}）と迎えた猫`, "買った永続効果", "旅に出た回数");
   prestigeLostEl.innerHTML = lost.map((item) => `<li>${item}</li>`).join("");
   prestigeKeptEl.querySelectorAll("li.dynamic").forEach((node) => node.remove());
   for (const item of kept) {
@@ -513,7 +625,6 @@ function prestige() {
   state.points = hasPerk("memories") ? MEMORIES_START_POINTS : 0;
   state.runEarned = 0;
   for (const breed of CATS) state.levels[breed.id] = 0;
-  if (hasPerk("letter")) state.levels.chatora = 1;
   for (const tool of TOOLS) {
     state.tools[tool.id] = hasPerk("toolbox") ? Math.floor(state.tools[tool.id] / 2) : 0;
   }
@@ -604,6 +715,8 @@ function save() {
       matatabiEarned: state.matatabiEarned,
       prestigeCount: state.prestigeCount,
       perks: state.perks,
+      roomCat: state.roomCat,
+      roomCatsOwned: state.roomCatsOwned,
     })
   );
 }
@@ -638,7 +751,14 @@ function load() {
         : state.matatabi;
     if (data.perks && typeof data.perks === "object") {
       for (const perk of PERKS) state.perks[perk.id] = data.perks[perk.id] === true;
+      // 削除した「猫の手紙」を買っていたら、またたびを返す（次のセーブからは消える）
+      if (data.perks.letter === true) state.matatabi += REMOVED_LETTER_COST;
     }
+    if (data.roomCatsOwned && typeof data.roomCatsOwned === "object") {
+      for (const breed of CATS) state.roomCatsOwned[breed.id] = data.roomCatsOwned[breed.id] === true;
+    }
+    state.roomCatsOwned[FIRST_ROOM_CAT] = true;
+    if (typeof data.roomCat === "string" && state.roomCatsOwned[data.roomCat]) state.roomCat = data.roomCat;
     if (Number.isInteger(data.prestigeCount) && data.prestigeCount >= 0) state.prestigeCount = data.prestigeCount;
   } catch {
     localStorage.removeItem(SAVE_KEY);
@@ -677,6 +797,8 @@ resetBtn.addEventListener("click", () => {
   state.matatabi = 0;
   state.matatabiEarned = 0;
   for (const perk of PERKS) state.perks[perk.id] = false;
+  for (const breed of CATS) state.roomCatsOwned[breed.id] = breed.id === FIRST_ROOM_CAT;
+  state.roomCat = FIRST_ROOM_CAT;
   state.prestigeCount = 0;
   lastPrestigeGain = 0;
   for (const breed of CATS) state.levels[breed.id] = 0;
